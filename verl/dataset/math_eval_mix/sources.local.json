@@ -1,0 +1,64 @@
+[
+  {
+    "name": "aime24",
+    "paths": [
+      "dataset/math_eval_mix/raw/aime24/test.parquet"
+    ],
+    "split": "test",
+    "data_source": "math_eval/aime24",
+    "problem_key": "problem",
+    "answer_key": "solution"
+  },
+  {
+    "name": "aime25",
+    "paths": [
+      "dataset/math_eval_mix/raw/aime25/test.parquet",
+      "math-ai/aime25",
+      "opencompass/AIME2025"
+    ],
+    "split": "test",
+    "data_source": "math_eval/aime25",
+    "problem_key": "problem",
+    "answer_key": "answer"
+  },
+  {
+    "name": "amc",
+    "paths": [
+      "dataset/math_eval_mix/raw/amc/test.parquet"
+    ],
+    "split": "test",
+    "data_source": "math_eval/amc",
+    "problem_key": "question",
+    "answer_key": "answer"
+  },
+  {
+    "name": "olympiad",
+    "paths": [
+      "dataset/math_eval_mix/raw/olympiad/test.parquet"
+    ],
+    "split": "test",
+    "data_source": "math_eval/olympiad",
+    "problem_key": "question",
+    "answer_key": "final_answer"
+  },
+  {
+    "name": "minerva",
+    "paths": [
+      "dataset/math_eval_mix/raw/minerva/test.parquet"
+    ],
+    "split": "test",
+    "data_source": "math_eval/minerva",
+    "problem_key": "problem",
+    "answer_key": "answer"
+  },
+  {
+    "name": "math500",
+    "paths": [
+      "dataset/dapo17k_math500/test.parquet"
+    ],
+    "split": "test",
+    "data_source": "math_eval/math500",
+    "problem_key": "extra_info.problem",
+    "answer_key": "reward_model.ground_truth"
+  }
+]

@@ -17,7 +17,7 @@ Note that we don't combine the main with ray_trainer as ray_trainer is used by o
 
 import torch
 from verl import DataProto
-from verl.utils.reward_score import gsm8k, math, multiply, countdown, rlla
+from verl.utils.reward_score import gsm8k, math, multiply, countdown, rlla, math_acc_length
 from verl.trainer.ppo.ray_trainer import RayPPOTrainer
 
 
@@ -32,6 +32,8 @@ def _select_rm_score_fn(data_source):
         return countdown.compute_score
     elif "rlla" in data_source:
         return rlla.compute_score
+    elif "dapo17k" in data_source or "math500" in data_source or data_source.startswith("math_eval/"):
+        return math_acc_length.compute_score
     else:
         raise NotImplementedError
 
@@ -43,6 +45,19 @@ class RewardManager():
     def __init__(self, tokenizer, num_examine) -> None:
         self.tokenizer = tokenizer
         self.num_examine = num_examine  # the number of batches of decoded responses to print to the console
+
+    @staticmethod
+    def _compute_score(compute_score_fn, solution_str, ground_truth, step, response_length):
+        try:
+            return compute_score_fn(solution_str=solution_str,
+                                    ground_truth=ground_truth,
+                                    step=step,
+                                    response_length=int(response_length))
+        except TypeError:
+            try:
+                return compute_score_fn(solution_str=solution_str, ground_truth=ground_truth, step=step)
+            except TypeError:
+                return compute_score_fn(solution_str=solution_str, ground_truth=ground_truth)
 
     def __call__(self, data: DataProto, step: int):
         """We will expand this function gradually based on the available datasets"""
@@ -82,7 +97,18 @@ class RewardManager():
             data_source = data_item.non_tensor_batch['data_source']
             compute_score_fn = _select_rm_score_fn(data_source)
 
-            score, fomrat_score, correctness_score, length_score = compute_score_fn(solution_str=sequences_str, ground_truth=ground_truth, step=step)
+            score_output = self._compute_score(compute_score_fn=compute_score_fn,
+                                               solution_str=sequences_str,
+                                               ground_truth=ground_truth,
+                                               step=step,
+                                               response_length=valid_response_length)
+            if isinstance(score_output, tuple):
+                score, fomrat_score, correctness_score, length_score = score_output
+            else:
+                score = score_output
+                fomrat_score = 0.0
+                correctness_score = score_output
+                length_score = 0.0
             reward_tensor[i, valid_response_length - 1] = score
             format_tensor[i, valid_response_length - 1] = fomrat_score
             correctness_tensor[i, valid_response_length - 1] = correctness_score

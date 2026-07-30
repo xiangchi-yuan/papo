@@ -1,0 +1,1 @@
+{"default": {"features": {"data_source": {"_type": "Value"}, "prompt": {"_type": "Value"}, "ability": {"_type": "Value"}, "reward_model": {"_type": "Value"}, "extra_info": {"_type": "Value"}}, "splits": {"train": {"name": "train", "dataset_name": "DAPO-Math-17k"}}}}

@@ -128,7 +128,50 @@ def apply_kl_penalty(data: DataProto, kl_ctrl: core_algos.AdaptiveKLController, 
     return data, metrics
 
 
-def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_repeat=1):
+def _select_gdpo_advantage(data: DataProto, reward_name: str):
+    if reward_name == 'correctness':
+        return data.batch['token_level_scores_correctness']
+    if reward_name == 'format':
+        return data.batch['token_level_scores_format']
+    if reward_name == 'length':
+        return data.batch['token_level_scores_length']
+    if reward_name == 'total':
+        return data.batch['token_level_scores']
+    raise ValueError(f"Unsupported GDPO reward name: {reward_name}. "
+                     "Expected one of: correctness, format, length, total.")
+
+
+def _combine_primary_auxiliary_advantage(primary_advantage: torch.Tensor,
+                                         auxiliary_advantage: torch.Tensor,
+                                         beta: float,
+                                         epsilon: float = 1e-6):
+    """Combine primary and auxiliary advantages with sign-aware gating.
+
+    A_final = A_p + 1_{A_p A_a >= 0} * beta * A_a
+              + 1_{A_p A_a < 0} * A_p * tanh(beta * A_a / A_p)
+    """
+    aligned_mask = primary_advantage * auxiliary_advantage >= 0
+    safe_denominator = torch.where(
+        primary_advantage.abs() > epsilon,
+        primary_advantage,
+        torch.where(primary_advantage >= 0,
+                    torch.full_like(primary_advantage, epsilon),
+                    torch.full_like(primary_advantage, -epsilon)))
+    aligned_advantage = primary_advantage + beta * auxiliary_advantage
+    conflicted_advantage = primary_advantage + primary_advantage * torch.tanh(beta * auxiliary_advantage /
+                                                                              safe_denominator)
+    return torch.where(aligned_mask, aligned_advantage, conflicted_advantage)
+
+
+def compute_advantage(data: DataProto,
+                      adv_estimator,
+                      gamma=1.0,
+                      lam=1.0,
+                      num_repeat=1,
+                      gdpo_primary_reward='correctness',
+                      gdpo_auxiliary_reward='format',
+                      gdpo_auxiliary_beta=1.0,
+                      gdpo_advantage_strategy='sum'):
     # prepare response group
     # TODO: add other ways to estimate advantages
     if adv_estimator == 'gae':
@@ -145,6 +188,44 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_re
                                                                       lam=lam)
         data.batch['advantages'] = advantages
         data.batch['returns'] = returns
+    elif adv_estimator == 'gae_dual':
+        values = data.batch['values']
+        if values.dim() != 3 or values.size(-1) != 2:
+            raise ValueError(f"gae_dual expects critic values with shape [bs, response_length, 2], got {values.shape}")
+
+        responses = data.batch['responses']
+        response_length = responses.size(-1)
+        attention_mask = data.batch['attention_mask']
+        response_mask = attention_mask[:, -response_length:]
+
+        token_level_rewards_primary = _select_gdpo_advantage(data, gdpo_primary_reward)
+        token_level_rewards_auxiliary = _select_gdpo_advantage(data, gdpo_auxiliary_reward)
+
+        primary_advantages, primary_returns = core_algos.compute_gae_advantage_return(
+            token_level_rewards=token_level_rewards_primary,
+            values=values[..., 0],
+            eos_mask=response_mask,
+            gamma=gamma,
+            lam=lam)
+        auxiliary_advantages, auxiliary_returns = core_algos.compute_gae_advantage_return(
+            token_level_rewards=token_level_rewards_auxiliary,
+            values=values[..., 1],
+            eos_mask=response_mask,
+            gamma=gamma,
+            lam=lam)
+
+        if gdpo_advantage_strategy == 'sum':
+            final_advantage = primary_advantages + gdpo_auxiliary_beta * auxiliary_advantages
+        elif gdpo_advantage_strategy == 'primary_aux_tanh':
+            final_advantage = _combine_primary_auxiliary_advantage(primary_advantage=primary_advantages,
+                                                                   auxiliary_advantage=auxiliary_advantages,
+                                                                   beta=gdpo_auxiliary_beta)
+        else:
+            raise ValueError(f"Unsupported dual GAE advantage strategy: {gdpo_advantage_strategy}. "
+                             "Expected one of: sum, primary_aux_tanh.")
+
+        data.batch['advantages'] = masked_whiten(final_advantage, response_mask) * response_mask
+        data.batch['returns'] = torch.stack([primary_returns, auxiliary_returns], dim=-1)
     elif adv_estimator == 'grpo':
         token_level_rewards = data.batch['token_level_rewards']
         index = data.non_tensor_batch['uid']
@@ -174,8 +255,8 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_re
 
     elif adv_estimator == 'gdpo':
         ## only handle two reward now
-        token_level_scores_correctness = data.batch['token_level_scores_correctness']
-        token_level_scores_format = data.batch['token_level_scores_format']
+        token_level_scores_primary = _select_gdpo_advantage(data, gdpo_primary_reward)
+        token_level_scores_auxiliary = _select_gdpo_advantage(data, gdpo_auxiliary_reward)
         
         # shared variables 
         index = data.non_tensor_batch['uid']
@@ -184,17 +265,25 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_re
         attention_mask = data.batch['attention_mask']
         response_mask = attention_mask[:, -response_length:]
 
-        ## handle correctness first
-        correctness_normalized_score, _ = core_algos.compute_grpo_outcome_advantage(token_level_rewards=token_level_scores_correctness,
+        ## handle primary reward first
+        primary_normalized_score, _ = core_algos.compute_grpo_outcome_advantage(token_level_rewards=token_level_scores_primary,
                                                                         eos_mask=response_mask,
                                                                         index=index)
 
-        ## handle format now
-        format_normalized_score, _ = core_algos.compute_grpo_outcome_advantage(token_level_rewards=token_level_scores_format,
+        ## handle auxiliary reward now
+        auxiliary_normalized_score, _ = core_algos.compute_grpo_outcome_advantage(token_level_rewards=token_level_scores_auxiliary,
                                                                         eos_mask=response_mask,
                                                                         index=index) 
         
-        new_advantage = correctness_normalized_score + format_normalized_score
+        if gdpo_advantage_strategy == 'sum':
+            new_advantage = primary_normalized_score + auxiliary_normalized_score
+        elif gdpo_advantage_strategy == 'primary_aux_tanh':
+            new_advantage = _combine_primary_auxiliary_advantage(primary_advantage=primary_normalized_score,
+                                                                 auxiliary_advantage=auxiliary_normalized_score,
+                                                                 beta=gdpo_auxiliary_beta)
+        else:
+            raise ValueError(f"Unsupported GDPO advantage strategy: {gdpo_advantage_strategy}. "
+                             "Expected one of: sum, primary_aux_tanh.")
 
         advantages = masked_whiten(new_advantage, response_mask) * response_mask
 
@@ -253,11 +342,16 @@ def compute_data_metrics(batch, use_critic=True):
     response_length = response_info['response_length']
 
     valid_adv = torch.masked_select(advantages, response_mask)
-    valid_returns = torch.masked_select(returns, response_mask)
+    if returns.dim() == 3:
+        value_response_mask = response_mask.unsqueeze(-1)
+        valid_returns = torch.masked_select(returns, value_response_mask)
+    else:
+        value_response_mask = response_mask
+        valid_returns = torch.masked_select(returns, response_mask)
 
     if use_critic:
         values = batch.batch['values']
-        valid_values = torch.masked_select(values, response_mask)
+        valid_values = torch.masked_select(values, value_response_mask)
         return_diff_var = torch.var(valid_returns - valid_values)
         return_var = torch.var(valid_returns)
 
@@ -453,9 +547,9 @@ class RayPPOTrainer(object):
                                        return_raw_chat=self.config.data.get('return_raw_chat', False),
                                        truncation='left')
         self.val_dataloader = DataLoader(dataset=self.val_dataset,
-                                         batch_size=len(self.val_dataset),
-                                         shuffle=True,
-                                         drop_last=True,
+                                         batch_size=self.config.data.val_batch_size,
+                                         shuffle=False,
+                                         drop_last=False,
                                          collate_fn=collate_fn)
 
         assert len(self.train_dataloader) >= 1
@@ -573,7 +667,7 @@ class RayPPOTrainer(object):
             raise NotImplementedError
 
         # create critic
-        if self.config.algorithm.adv_estimator == 'gae':
+        if self.config.algorithm.adv_estimator in ('gae', 'gae_dual'):
             resource_pool = self.resource_pool_manager.get_resource_pool(Role.Critic)
             critic_cls = RayClassWithInitArgs(cls=self.role_worker_mapping[Role.Critic], config=self.config.critic)
             self.resource_pool_to_cls[resource_pool]['critic'] = critic_cls
@@ -763,7 +857,15 @@ class RayPPOTrainer(object):
                                                   adv_estimator=self.config.algorithm.adv_estimator,
                                                   gamma=self.config.algorithm.gamma,
                                                   lam=self.config.algorithm.lam,
-                                                  num_repeat=self.config.actor_rollout_ref.rollout.n)
+                                                  num_repeat=self.config.actor_rollout_ref.rollout.n,
+                                                  gdpo_primary_reward=self.config.algorithm.get(
+                                                      'gdpo_primary_reward', 'correctness'),
+                                                  gdpo_auxiliary_reward=self.config.algorithm.get(
+                                                      'gdpo_auxiliary_reward', 'format'),
+                                                  gdpo_auxiliary_beta=self.config.algorithm.get(
+                                                      'gdpo_auxiliary_beta', 1.0),
+                                                  gdpo_advantage_strategy=self.config.algorithm.get(
+                                                      'gdpo_advantage_strategy', 'sum'))
 
                     # update critic
                     if self.use_critic:
@@ -802,6 +904,9 @@ class RayPPOTrainer(object):
                 self.global_steps += 1
 
                 if self.global_steps >= self.total_training_steps:
+
+                    if self.config.trainer.get('save_final_ckpt', False):
+                        self._save_checkpoint()
 
                     # perform validation after training
                     if self.val_reward_fn is not None:

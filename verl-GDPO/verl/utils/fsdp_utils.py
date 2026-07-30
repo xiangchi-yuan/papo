@@ -60,11 +60,13 @@ def get_fsdp_wrap_policy(module, config=None):
     if min_num_params > 0:
         auto_wrap_policy = functools.partial(size_based_auto_wrap_policy, min_num_params=min_num_params)
     elif fsdp_transformer_layer_cls_to_wrap is not None:
+        if isinstance(fsdp_transformer_layer_cls_to_wrap, str):
+            fsdp_transformer_layer_cls_to_wrap = [fsdp_transformer_layer_cls_to_wrap]
         transformer_cls_to_wrap = set()
         for layer_class in fsdp_transformer_layer_cls_to_wrap:
             transformer_cls = get_module_class_from_name(module, layer_class)
             if transformer_cls is None:
-                raise Exception("Could not find the transformer layer class to wrap in the model.")
+                raise Exception(f"Could not find the transformer layer class to wrap in the model: {layer_class}")
             else:
                 transformer_cls_to_wrap.add(transformer_cls)
 

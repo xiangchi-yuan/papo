@@ -265,13 +265,29 @@ class RayWorkerGroup(WorkerGroup):
 
                 if rank == 0:
                     register_center_actor = None
-                    for _ in range(120):
-                        if f"{self.name_prefix}_register_center" not in list_named_actors():
+                    register_center_name = f"{self.name_prefix}_register_center"
+                    for _ in range(600):
+                        named_actors = list_named_actors(all_namespaces=True)
+                        register_center_namespace = None
+                        register_center_found = False
+                        for named_actor in named_actors:
+                            if isinstance(named_actor, dict) and named_actor.get('name') == register_center_name:
+                                register_center_namespace = named_actor.get('namespace')
+                                register_center_found = True
+                                break
+                            if named_actor == register_center_name:
+                                register_center_namespace = None
+                                register_center_found = True
+                                break
+                        if not register_center_found:
                             time.sleep(1)
-                        else:
-                            register_center_actor = ray.get_actor(f"{self.name_prefix}_register_center")
+                        elif register_center_namespace is None:
+                            register_center_actor = ray.get_actor(register_center_name)
                             break
-                    assert register_center_actor is not None, f"failed to get register_center_actor: {self.name_prefix}_register_center in {list_named_actors(all_namespaces=True)}"
+                        else:
+                            register_center_actor = ray.get_actor(register_center_name, namespace=register_center_namespace)
+                            break
+                    assert register_center_actor is not None, f"failed to get register_center_actor: {register_center_name} in {list_named_actors(all_namespaces=True)}"
                     rank_zero_info = ray.get(register_center_actor.get_rank_zero_info.remote())
                     self._master_addr, self._master_port = rank_zero_info['MASTER_ADDR'], rank_zero_info['MASTER_PORT']
                     # print(f"rank_zero_info: {rank_zero_info}")

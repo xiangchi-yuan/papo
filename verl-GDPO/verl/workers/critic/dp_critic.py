@@ -43,6 +43,7 @@ class DataParallelPPOCritic(BasePPOCritic):
         self.critic_module = critic_module
         self.critic_optimizer = critic_optimizer
         self.use_remove_padding = self.config.model.get('use_remove_padding', False)
+        self.dual_value_heads = self.config.get('dual_value_heads', False)
         print(f'Critic use_remove_padding={self.use_remove_padding}')
 
         assert self.config.ppo_mini_batch_size % self.config.ppo_micro_batch_size == 0
@@ -79,7 +80,7 @@ class DataParallelPPOCritic(BasePPOCritic):
                                             position_ids=position_ids_rmpad,
                                             use_cache=False)  # prevent model thinks we are generating
                 values_rmpad = output.logits
-                values_rmpad = values_rmpad.squeeze(0)  # (total_nnz)
+                values_rmpad = values_rmpad.squeeze(0)  # (total_nnz) or (total_nnz, num_labels)
 
                 # gather output if sp > 1
                 if self.ulysses_sequence_parallel_size > 1:
@@ -89,7 +90,9 @@ class DataParallelPPOCritic(BasePPOCritic):
                                                            padding_size=pad_size)
 
                 # pad it back
-                values = pad_input(values_rmpad, indices=indices, batch=batch, seqlen=seqlen).squeeze(-1)
+                values = pad_input(values_rmpad, indices=indices, batch=batch, seqlen=seqlen)
+                if values.size(-1) == 1:
+                    values = values.squeeze(-1)
                 values = values[:, -response_length - 1:-1]
             else:
                 output = self.critic_module(input_ids=input_ids,
@@ -133,7 +136,11 @@ class DataParallelPPOCritic(BasePPOCritic):
         responses = data.batch['responses']
         attention_mask = data.batch['attention_mask']
         response_length = responses.size(1)
-        values = values * attention_mask[:, -response_length - 1:-1]
+        response_mask = attention_mask[:, -response_length - 1:-1]
+        if values.dim() == 3:
+            values = values * response_mask.unsqueeze(-1)
+        else:
+            values = values * response_mask
 
         if use_dynamic_bsz:
             indices = list(itertools.chain.from_iterable(indices))
@@ -181,19 +188,54 @@ class DataParallelPPOCritic(BasePPOCritic):
 
                 # assert not torch.any(torch.isnan(vpreds)).item()
 
-                vf_loss, vf_clipfrac = core_algos.compute_value_loss(vpreds=vpreds,
-                                                                     values=values,
-                                                                     returns=returns,
-                                                                     eos_mask=eos_mask,
-                                                                     cliprange_value=self.config.cliprange_value)
+                if self.dual_value_heads:
+                    if vpreds.dim() != 3 or vpreds.size(-1) != 2:
+                        raise ValueError(f"dual_value_heads expects vpreds shape [bs, response_length, 2], got {vpreds.shape}")
+                    if values.dim() != 3 or values.size(-1) != 2:
+                        raise ValueError(f"dual_value_heads expects values shape [bs, response_length, 2], got {values.shape}")
+                    if returns.dim() != 3 or returns.size(-1) != 2:
+                        raise ValueError(f"dual_value_heads expects returns shape [bs, response_length, 2], got {returns.shape}")
+
+                    primary_weight = self.config.get('value_loss_primary_weight', 0.5)
+                    auxiliary_weight = self.config.get('value_loss_auxiliary_weight', 0.5)
+                    vf_loss_primary, vf_clipfrac_primary = core_algos.compute_value_loss(vpreds=vpreds[..., 0],
+                                                                                         values=values[..., 0],
+                                                                                         returns=returns[..., 0],
+                                                                                         eos_mask=eos_mask,
+                                                                                         cliprange_value=self.config.cliprange_value)
+                    vf_loss_auxiliary, vf_clipfrac_auxiliary = core_algos.compute_value_loss(vpreds=vpreds[..., 1],
+                                                                                             values=values[..., 1],
+                                                                                             returns=returns[..., 1],
+                                                                                             eos_mask=eos_mask,
+                                                                                             cliprange_value=self.config.cliprange_value)
+                    vf_loss = primary_weight * vf_loss_primary + auxiliary_weight * vf_loss_auxiliary
+                    vf_clipfrac = 0.5 * (vf_clipfrac_primary + vf_clipfrac_auxiliary)
+                else:
+                    vf_loss, vf_clipfrac = core_algos.compute_value_loss(vpreds=vpreds,
+                                                                         values=values,
+                                                                         returns=returns,
+                                                                         eos_mask=eos_mask,
+                                                                         cliprange_value=self.config.cliprange_value)
                 loss = vf_loss / self.gradient_accumulation
                 loss.backward()
 
-                data = {
-                    'critic/vf_loss': vf_loss.detach().item(),
-                    'critic/vf_clipfrac': vf_clipfrac.detach().item(),
-                    'critic/vpred_mean': masked_mean(vpreds, eos_mask).detach().item(),
-                }
+                if self.dual_value_heads:
+                    data = {
+                        'critic/vf_loss': vf_loss.detach().item(),
+                        'critic/vf_loss_primary': vf_loss_primary.detach().item(),
+                        'critic/vf_loss_auxiliary': vf_loss_auxiliary.detach().item(),
+                        'critic/vf_clipfrac': vf_clipfrac.detach().item(),
+                        'critic/vf_clipfrac_primary': vf_clipfrac_primary.detach().item(),
+                        'critic/vf_clipfrac_auxiliary': vf_clipfrac_auxiliary.detach().item(),
+                        'critic/vpred_mean_primary': masked_mean(vpreds[..., 0], eos_mask).detach().item(),
+                        'critic/vpred_mean_auxiliary': masked_mean(vpreds[..., 1], eos_mask).detach().item(),
+                    }
+                else:
+                    data = {
+                        'critic/vf_loss': vf_loss.detach().item(),
+                        'critic/vf_clipfrac': vf_clipfrac.detach().item(),
+                        'critic/vpred_mean': masked_mean(vpreds, eos_mask).detach().item(),
+                    }
 
                 append_to_dict(metrics, data)
 

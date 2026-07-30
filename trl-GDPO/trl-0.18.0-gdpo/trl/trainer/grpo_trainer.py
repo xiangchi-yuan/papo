@@ -482,6 +482,13 @@ class GRPOTrainer(Trainer):
             self.apply_gdpo = True
         else:
             self.apply_gdpo = False
+        if args.apply_gppo:
+            self.apply_gppo = True
+        else:
+            self.apply_gppo = False
+        self.gppo_primary_reward_index = args.gppo_primary_reward_index
+        self.gppo_auxiliary_reward_index = args.gppo_auxiliary_reward_index
+        self.gppo_auxiliary_beta = args.gppo_auxiliary_beta
 
         # Reward processing class
         if reward_processing_classes is None:
@@ -1218,8 +1225,59 @@ class GRPOTrainer(Trainer):
         # completions may be distributed across processes
         rewards_per_func = gather(rewards_per_func)
 
+        ### Apply GPPO when having primary and auxiliary rewards.
+        if self.apply_gppo and len(self.reward_weights) > 1:
+            print(f"Apply GPPO for primary/auxiliary multi-reward")
+
+            if self.gppo_primary_reward_index >= rewards_per_func.shape[1]:
+                raise ValueError(
+                    f"gppo_primary_reward_index ({self.gppo_primary_reward_index}) must be smaller than "
+                    f"number of reward functions ({rewards_per_func.shape[1]})"
+                )
+            if self.gppo_auxiliary_reward_index >= rewards_per_func.shape[1]:
+                raise ValueError(
+                    f"gppo_auxiliary_reward_index ({self.gppo_auxiliary_reward_index}) must be smaller than "
+                    f"number of reward functions ({rewards_per_func.shape[1]})"
+                )
+
+            rewards_per_func_filter = torch.nan_to_num(rewards_per_func)
+
+            all_reward_advantage = []
+            ## Calculate the mean and std of each reward group-wise separately.
+            for i in range(len(self.reward_weights)):
+                reward_i = rewards_per_func_filter[:, i]
+                each_reward_mean_grouped = reward_i.view(-1, self.num_generations).mean(dim=1)
+                each_reward_std_grouped = reward_i.view(-1, self.num_generations).std(dim=1)
+
+                each_reward_mean_grouped = each_reward_mean_grouped.repeat_interleave(self.num_generations, dim=0)
+                each_reward_std_grouped = each_reward_std_grouped.repeat_interleave(self.num_generations, dim=0)
+                each_reward_advantage = reward_i - each_reward_mean_grouped
+                each_reward_advantage = each_reward_advantage / (each_reward_std_grouped + 1e-4)
+                all_reward_advantage.append(each_reward_advantage)
+
+            primary_advantage = all_reward_advantage[self.gppo_primary_reward_index]
+            auxiliary_advantage = all_reward_advantage[self.gppo_auxiliary_reward_index]
+            beta = self.gppo_auxiliary_beta
+            epsilon = 1e-6
+
+            aligned_mask = primary_advantage * auxiliary_advantage >= 0
+            safe_denominator = torch.where(
+                primary_advantage.abs() > epsilon,
+                primary_advantage,
+                torch.where(
+                    primary_advantage >= 0,
+                    torch.full_like(primary_advantage, epsilon),
+                    torch.full_like(primary_advantage, -epsilon),
+                ),
+            )
+            aligned_advantage = primary_advantage + beta * auxiliary_advantage
+            conflicted_advantage = primary_advantage + primary_advantage * torch.tanh(
+                beta * auxiliary_advantage / safe_denominator
+            )
+            advantages = torch.where(aligned_mask, aligned_advantage, conflicted_advantage)
+
         ### only apply gdpo when having more than one reward
-        if self.apply_gdpo and len(self.reward_weights) > 1:
+        elif self.apply_gdpo and len(self.reward_weights) > 1:
             print(f"Apply GDPO for multi-reward")
 
             ## Make sure every reward contain no nan value
@@ -1302,7 +1360,7 @@ class GRPOTrainer(Trainer):
             std_rewards = nanstd(rewards_per_func[:, i]).item()
             self._metrics[mode][f"rewards/{reward_func_name}/std"].append(std_rewards)
         
-        if self.apply_gdpo and len(self.reward_weights) > 1:
+        if (self.apply_gdpo or self.apply_gppo) and len(self.reward_weights) > 1:
             ## simply for reporting reward dynamic, we need to calculate the following values:
 
             rewards = (rewards_per_func * self.reward_weights.to(device).unsqueeze(0)).nansum(dim=1)

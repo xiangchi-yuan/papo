@@ -1,0 +1,69 @@
+# Python/cache artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.ipynb_checkpoints/
+
+# Local environments and editor state
+.env
+.venv/
+venv/
+ENV/
+.vscode/
+.idea/
+.agents/
+.codex/
+.trae/
+**/.agent/
+**/.claude/
+**/.codex/
+*.swp
+*~
+.DS_Store
+**/secret.json
+
+# Nested repository metadata; upload the source files, not local git dirs.
+**/.git/
+
+# Training outputs, checkpoints, and experiment logs
+**/checkpoints/
+**/checkpoint-*/
+**/global_step*/
+**/results/
+**/wandb/
+**/runs/
+**/outputs/
+**/logs/
+**/log/
+**/tmp/
+**/ray_results/
+
+# Large model and optimizer artifacts
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+*.gguf
+*.tar
+*.tar.gz
+*.zip
+
+# Generated datasets and binary tables
+*.parquet
+*.arrow
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.jsonl
+
+# Local W&B and tensorboard files
+*.wandb
+events.out.tfevents*
+*.log

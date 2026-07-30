@@ -13,7 +13,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+export WANDB_API_KEY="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"
+export HF_TOKEN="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"
+export HF_HOME="/mlx_devbox/users/xiangchi.yuan/hf_cache"
+
 export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
+export HF_HOME="/mlx_devbox/users/xiangchi.yuan/hf_cache"
 export N_GPUS=8
 export ROLLOUT_TP_SIZE=1
 export VLLM_ATTENTION_BACKEND=XFORMERS
@@ -28,10 +33,10 @@ export MAX1STEP30MAX3=0
 export SCHEDULEREWARD=0
 export SCHEDULELENGTH=0
 
-export DATA_DIR="verl-GDPO/dataset/rlla_4k"
-export BASE_MODEL="Qwen/Qwen2.5-1.5B-Instruct"
-export EXPERIMENT_NAME="qwen2.5-1.5B-GRPO-tool"
-export CKPT_DIR="verl-GDPO/results/grpo"
+export DATA_DIR="/mlx_devbox/users/xiangchi.yuan/playground/GDPO/verl-GDPO/dataset/rlla_4k"
+export BASE_MODEL="/mlx_devbox/users/xiangchi.yuan/hf_cache/modelscope/Qwen/Qwen2.5-7B-Instruct"
+export EXPERIMENT_NAME="qwen2.5-7B-GRPO-tool"
+export CKPT_DIR="/mlx_devbox/users/xiangchi.yuan/playground/GDPO/verl-GDPO/results/grpo/$EXPERIMENT_NAME"
 
 export RAY_USAGE_STATS_ENABLED=0
 export RAY_DISABLE_DOCKER_CPU_WARNING=1
@@ -68,8 +73,7 @@ python3 -u -m verl.trainer.main_ppo \
     trainer.experiment_name=$EXPERIMENT_NAME \
     trainer.n_gpus_per_node=$N_GPUS \
     trainer.nnodes=1 \
-    trainer.save_freq=5 \
-    trainer.test_freq=10 \
+    trainer.save_freq=-1 \
+    trainer.test_freq=5 \
     trainer.default_local_dir=$CKPT_DIR \
-    trainer.total_epochs=15
-
+    trainer.total_epochs=20

@@ -84,7 +84,17 @@ def extract_hash_answer(text: str) -> str | None:
 
 # uncomment middle messages for 1-shot prompting
 def get_gsm8k_questions(split = "train") -> Dataset:
-    data = load_dataset('openai/gsm8k', 'main')[split] # type: ignore
+    local_dir = os.getenv("GSM8K_LOCAL_DIR", "/mlx_devbox/users/xiangchi.yuan/hf_cache/datasets/openai_gsm8k_main")
+    train_file = os.path.join(local_dir, "train.jsonl")
+    test_file = os.path.join(local_dir, "test.jsonl")
+    if os.path.exists(train_file) and os.path.exists(test_file):
+        data = load_dataset(
+            "json",
+            data_files={"train": train_file, "test": test_file},
+            cache_dir=os.getenv("HF_DATASETS_CACHE"),
+        )[split]  # type: ignore
+    else:
+        data = load_dataset('openai/gsm8k', 'main')[split] # type: ignore
     data = data.map(lambda x: { # type: ignore
         'prompt': [
             {'role': 'system', 'content': SYSTEM_PROMPT},
@@ -97,12 +107,20 @@ def get_gsm8k_questions(split = "train") -> Dataset:
 dataset = get_gsm8k_questions()
 
 # Reward functions
+GPPO_LENGTH_TARGET = 4000
+
+
 def correctness_reward_func(prompts, completions, answer, **kwargs) -> list[float]:
     responses = [completion[0]['content'] for completion in completions]
     q = prompts[0][-1]['content']
     extracted_responses = [extract_xml_answer(r) for r in responses]
     print('-'*20, f"Question:\n{q}", f"\nAnswer:\n{answer[0]}", f"\nResponse:\n{responses[0]}", f"\nExtracted:\n{extracted_responses[0]}")
     return [1.0 if r == a else 0.0 for r, a in zip(extracted_responses, answer)]
+
+
+def length_under_target_reward_func(completion_ids, **kwargs) -> list[float]:
+    """Binary token-length reward: 1 if response length <= target, otherwise 0."""
+    return [1.0 if len(ids) <= GPPO_LENGTH_TARGET else 0.0 for ids in completion_ids]
 
 def int_reward_func(completions, **kwargs) -> list[float]:
     responses = [completion[0]['content'] for completion in completions]
@@ -191,8 +209,7 @@ def main(script_args, training_args, model_args):
         model=model,
         reward_funcs = [
         correctness_reward_func,
-        int_reward_func,
-        format_reward_func,
+        length_under_target_reward_func,
         ],
         args=training_args,
         train_dataset=dataset,

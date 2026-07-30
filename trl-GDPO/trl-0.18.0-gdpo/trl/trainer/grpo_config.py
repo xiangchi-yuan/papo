@@ -445,6 +445,24 @@ class GRPOConfig(TrainingArguments):
             "help": "Whether to apply GDPO: Group reward-Decoupled Normalization Policy Optimization for Multi-reward RL Optimization"
         },
     )  
+    apply_gppo: bool = field(
+        default=False,
+        metadata={
+            "help": "Whether to apply GPPO: combine primary and auxiliary reward advantages with the GPPO rule."
+        },
+    )
+    gppo_primary_reward_index: int = field(
+        default=0,
+        metadata={"help": "Index of the primary reward function used by GPPO."},
+    )
+    gppo_auxiliary_reward_index: int = field(
+        default=1,
+        metadata={"help": "Index of the auxiliary reward function used by GPPO."},
+    )
+    gppo_auxiliary_beta: float = field(
+        default=1.0,
+        metadata={"help": "Beta coefficient for the GPPO auxiliary reward advantage."},
+    )
     scale_rewards: bool = field(
         default=True,
         metadata={

@@ -570,7 +570,7 @@ class CriticWorker(Worker):
 
         trust_remote_code = False
         critic_model_config = AutoConfig.from_pretrained(local_path, trust_remote_code=trust_remote_code)
-        critic_model_config.num_labels = 1
+        critic_model_config.num_labels = 2 if config.get('dual_value_heads', False) else 1
 
         use_remove_padding = config.model.get('use_remove_padding', False)
         if use_remove_padding:
@@ -590,6 +590,7 @@ class CriticWorker(Worker):
                                                                             torch_dtype=torch_dtype,
                                                                             config=critic_model_config,
                                                                             attn_implementation='flash_attention_2',
+                                                                            ignore_mismatched_sizes=config.get('dual_value_heads', False),
                                                                             trust_remote_code=trust_remote_code)
 
             # some parameters may not in torch_dtype

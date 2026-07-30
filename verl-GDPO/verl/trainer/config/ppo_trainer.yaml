@@ -117,6 +117,9 @@ critic:
   shuffle: ${actor_rollout_ref.actor.shuffle}
   grad_clip: 1.0
   cliprange_value: 0.5
+  dual_value_heads: False
+  value_loss_primary_weight: 0.5
+  value_loss_auxiliary_weight: 0.5
 
 reward_model:
   enable: False
@@ -139,6 +142,13 @@ algorithm:
   gamma: 1.0
   lam: 1.0
   adv_estimator: gae
+  # GDPO only: how to combine normalized advantages from different reward components.
+  # reward name options: correctness, format, length, total
+  # strategy options: sum, primary_aux_tanh
+  gdpo_primary_reward: correctness
+  gdpo_auxiliary_reward: format
+  gdpo_auxiliary_beta: 1.0
+  gdpo_advantage_strategy: sum
   kl_penalty: kl  # how to estimate kl divergence
   kl_ctrl:
     type: fixed
@@ -153,6 +163,7 @@ trainer:
   nnodes: 1
   n_gpus_per_node: 8
   save_freq: -1
+  save_final_ckpt: False
   test_freq: -1
   critic_warmup: 0
   default_hdfs_dir: null
