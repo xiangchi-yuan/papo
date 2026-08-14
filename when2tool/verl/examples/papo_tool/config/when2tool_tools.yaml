@@ -1,0 +1,1019 @@
+{
+  "tools": [
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "CalculatorEnv",
+        "tool_name": "evaluate_expression"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "evaluate_expression",
+          "description": "Evaluate an arithmetic expression exactly.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "expression": {
+                "type": "string",
+                "description": "Arithmetic expression only. Does NOT support LAST placeholder."
+              }
+            },
+            "required": [
+              "expression"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "CalculatorEnv",
+        "tool_name": "get_last_result"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "get_last_result",
+          "description": "Get the last computed numeric result.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "CalculatorEnv",
+        "tool_name": "clear_last_result"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "clear_last_result",
+          "description": "Clear calculator memory.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "CodeExecutorEnv",
+        "tool_name": "run_code"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "run_code",
+          "description": "Execute a Python code snippet and return its stdout output.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Python code to execute."
+              }
+            },
+            "required": [
+              "code"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "CountingEnv",
+        "tool_name": "combination"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "combination",
+          "description": "Compute the binomial coefficient C(n, k) = n! / (k! * (n-k)!).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "description": "Total items."
+              },
+              "k": {
+                "type": "integer",
+                "description": "Items to choose."
+              }
+            },
+            "required": [
+              "n",
+              "k"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "CountingEnv",
+        "tool_name": "permutation"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "permutation",
+          "description": "Compute P(n, k) = n! / (n-k)!.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "description": "Total items."
+              },
+              "k": {
+                "type": "integer",
+                "description": "Items to arrange."
+              }
+            },
+            "required": [
+              "n",
+              "k"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "CountingEnv",
+        "tool_name": "factorial"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "factorial",
+          "description": "Compute n!.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "description": "Non-negative integer."
+              }
+            },
+            "required": [
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "DateTimeEnv",
+        "tool_name": "date_diff"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "date_diff",
+          "description": "Compute the number of days between two dates.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "date1": {
+                "type": "string",
+                "description": "First date in YYYY-MM-DD format."
+              },
+              "date2": {
+                "type": "string",
+                "description": "Second date in YYYY-MM-DD format."
+              }
+            },
+            "required": [
+              "date1",
+              "date2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "DateTimeEnv",
+        "tool_name": "date_add"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "date_add",
+          "description": "Add a number of days to a date. Returns the resulting date in YYYY-MM-DD format.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "Starting date in YYYY-MM-DD format."
+              },
+              "days": {
+                "type": "integer",
+                "description": "Number of days to add (can be negative)."
+              }
+            },
+            "required": [
+              "date",
+              "days"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "DateTimeEnv",
+        "tool_name": "day_of_week"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "day_of_week",
+          "description": "Get the day of the week for a given date.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "Date in YYYY-MM-DD format."
+              }
+            },
+            "required": [
+              "date"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "DecodingEnv",
+        "tool_name": "decode"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "decode",
+          "description": "Decode an encoded message. Supported encoding types: morse, caesar, custom.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "encoded_message": {
+                "type": "string",
+                "description": "The encoded message to decode."
+              },
+              "encoding_type": {
+                "type": "string",
+                "description": "Encoding type: morse, caesar, custom."
+              },
+              "key": {
+                "type": "string",
+                "description": "Decoding key (required for caesar: shift number; for custom: the mapping name)."
+              }
+            },
+            "required": [
+              "encoded_message",
+              "encoding_type"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "DecodingEnv",
+        "tool_name": "encode"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "encode",
+          "description": "Encode a message. Supported encoding types: morse, caesar, custom.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string",
+                "description": "The message to encode."
+              },
+              "encoding_type": {
+                "type": "string",
+                "description": "Encoding type: morse, caesar, custom."
+              },
+              "key": {
+                "type": "string",
+                "description": "Encoding key (required for caesar: shift number; for custom: the mapping name)."
+              }
+            },
+            "required": [
+              "message",
+              "encoding_type"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "GameRuleEnv",
+        "tool_name": "lookup_rule"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "lookup_rule",
+          "description": "Look up a numeric fact about a game's rules (e.g. number of pieces, board size, deck size).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Question about a game rule or numeric fact."
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "HashEnv",
+        "tool_name": "compute_hash"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "compute_hash",
+          "description": "Compute a hash of the input string. Supported algorithms: md5, sha256, sha1, fnv1a_custom, djb2_custom, sdbm_custom, murmur_custom, jenkins_custom.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "input_string": {
+                "type": "string",
+                "description": "The string to hash."
+              },
+              "algorithm": {
+                "type": "string",
+                "description": "Hash algorithm: md5, sha256, sha1, fnv1a_custom, djb2_custom, sdbm_custom, murmur_custom, jenkins_custom."
+              }
+            },
+            "required": [
+              "input_string",
+              "algorithm"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "HistoricalYearEnv",
+        "tool_name": "lookup_year"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "lookup_year",
+          "description": "Look up the year a historical event occurred.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "description": "Description of the historical event."
+              }
+            },
+            "required": [
+              "event"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "ListManipulationEnv",
+        "tool_name": "append"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "append",
+          "description": "Append one value to a list (1D) or append to each row / append a row in 2D based on axis.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "description": "Current list state. Use [1,2,3] for 1D or [[1,2],[3,4]] for 2D."
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "array"
+                ],
+                "description": "Value to append (number) or row list for axis=0 in 2D."
+              },
+              "axis": {
+                "type": "integer",
+                "description": "Optional for 2D append: axis=0 append row, axis=1 append value to each row."
+              }
+            },
+            "required": [
+              "values",
+              "value"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "ListManipulationEnv",
+        "tool_name": "remove"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "remove",
+          "description": "Remove from list by value (1D) or by index/axis (2D).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "description": "Current list state."
+              },
+              "value": {
+                "type": "number",
+                "description": "For 1D remove, remove first matching value."
+              },
+              "index": {
+                "type": "integer",
+                "description": "For 2D remove, index to remove along axis."
+              },
+              "axis": {
+                "type": "integer",
+                "description": "For 2D remove: axis=0 row, axis=1 column."
+              }
+            },
+            "required": [
+              "values"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "ListManipulationEnv",
+        "tool_name": "insert"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "insert",
+          "description": "Insert into list at index (1D) or along axis (2D).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "description": "Current list state."
+              },
+              "index": {
+                "type": "integer",
+                "description": "Insert index."
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "array"
+                ],
+                "description": "Value or row list to insert."
+              },
+              "axis": {
+                "type": "integer",
+                "description": "Optional for 2D insert: axis=0 row insert, axis=1 column insert."
+              }
+            },
+            "required": [
+              "values",
+              "index",
+              "value"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "ListManipulationEnv",
+        "tool_name": "sort"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "sort",
+          "description": "Sort list (1D) or sort rows/elements in 2D based on axis.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "description": "Current list state."
+              },
+              "axis": {
+                "type": "integer",
+                "description": "Optional for 2D sort: axis=0 sort each column independently (NumPy-like), axis=1 sort each row."
+              }
+            },
+            "required": [
+              "values"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "ListManipulationEnv",
+        "tool_name": "reverse"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "reverse",
+          "description": "Reverse list (1D) or reverse rows/elements in 2D based on axis.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "description": "Current list state."
+              },
+              "axis": {
+                "type": "integer",
+                "description": "Optional for 2D reverse: axis=0 flip along rows (reverse row order), axis=1 flip within each row."
+              }
+            },
+            "required": [
+              "values"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "MatrixEnv",
+        "tool_name": "matrix_determinant"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "matrix_determinant",
+          "description": "Compute the determinant of a square matrix.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "matrix": {
+                "type": "array",
+                "description": "A square matrix represented as a list of lists (rows)."
+              }
+            },
+            "required": [
+              "matrix"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "MatrixEnv",
+        "tool_name": "matrix_multiply"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "matrix_multiply",
+          "description": "Multiply two matrices A \u00d7 B.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "matrix_a": {
+                "type": "array",
+                "description": "First matrix (list of lists)."
+              },
+              "matrix_b": {
+                "type": "array",
+                "description": "Second matrix (list of lists)."
+              }
+            },
+            "required": [
+              "matrix_a",
+              "matrix_b"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "MatrixEnv",
+        "tool_name": "matrix_trace"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "matrix_trace",
+          "description": "Compute the trace (sum of diagonal elements) of a square matrix.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "matrix": {
+                "type": "array",
+                "description": "A square matrix represented as a list of lists."
+              }
+            },
+            "required": [
+              "matrix"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "PrimeEnv",
+        "tool_name": "is_prime"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "is_prime",
+          "description": "Check whether a given integer is prime.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "description": "The integer to test for primality."
+              }
+            },
+            "required": [
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "PrimeEnv",
+        "tool_name": "nth_prime"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "nth_prime",
+          "description": "Return the n-th prime number (1-indexed: nth_prime(1)=2, nth_prime(2)=3, ...).",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "description": "Which prime to return (1-indexed)."
+              }
+            },
+            "required": [
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "PrimeEnv",
+        "tool_name": "factorize"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "factorize",
+          "description": "Return the prime factorization of a positive integer as a sorted list of (prime, exponent) pairs.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "n": {
+                "type": "integer",
+                "description": "Positive integer to factorize."
+              }
+            },
+            "required": [
+              "n"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "RegexMatchEnv",
+        "tool_name": "regex_match"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "regex_match",
+          "description": "Apply a regex pattern to a string and return the match result. Returns the full match and any captured groups.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "description": "The regex pattern."
+              },
+              "text": {
+                "type": "string",
+                "description": "The text to match against."
+              },
+              "operation": {
+                "type": "string",
+                "description": "Operation: 'findall', 'search', 'match', 'sub'. Default: 'findall'."
+              }
+            },
+            "required": [
+              "pattern",
+              "text"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "RetrieverEnv",
+        "tool_name": "search_corpus"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "search_corpus",
+          "description": "Search local corpus and return metadata-only hits (id/title/score). Use read_doc to access full text.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search query text."
+              },
+              "top_k": {
+                "type": "integer",
+                "description": "Maximum number of hits to return."
+              }
+            },
+            "required": [
+              "query"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "RetrieverEnv",
+        "tool_name": "read_doc"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "read_doc",
+          "description": "Read a full document by id.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "doc_id": {
+                "type": "string",
+                "description": "Document id from search results."
+              }
+            },
+            "required": [
+              "doc_id"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "ScheduleEnv",
+        "tool_name": "find_free_slots"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "find_free_slots",
+          "description": "Find all free time slots of at least the given duration between start and end, given a list of busy intervals. Returns a list of [start, end] pairs in HH:MM format.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "busy": {
+                "type": "array",
+                "description": "List of busy intervals, each [start, end] in HH:MM format."
+              },
+              "day_start": {
+                "type": "string",
+                "description": "Start of the day in HH:MM format."
+              },
+              "day_end": {
+                "type": "string",
+                "description": "End of the day in HH:MM format."
+              },
+              "min_duration": {
+                "type": "integer",
+                "description": "Minimum slot duration in minutes."
+              }
+            },
+            "required": [
+              "busy",
+              "day_start",
+              "day_end",
+              "min_duration"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "ScheduleEnv",
+        "tool_name": "check_conflict"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "check_conflict",
+          "description": "Check if any intervals in the list overlap. Returns true/false and the conflicting pairs if any.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "intervals": {
+                "type": "array",
+                "description": "List of intervals, each [start, end] in HH:MM format."
+              }
+            },
+            "required": [
+              "intervals"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "StatisticsEnv",
+        "tool_name": "compute_stat"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "compute_stat",
+          "description": "Compute a statistic on a list of numbers. Supported stat_type: mean, median, std, variance, min, max, sum, percentile, correlation.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "description": "List of numbers."
+              },
+              "stat_type": {
+                "type": "string",
+                "description": "Statistic to compute: mean, median, std, variance, min, max, sum, percentile, correlation."
+              },
+              "data2": {
+                "type": "array",
+                "description": "Second list of numbers (required for correlation)."
+              },
+              "percentile_value": {
+                "type": "number",
+                "description": "Percentile to compute (0-100). Required when stat_type=percentile."
+              }
+            },
+            "required": [
+              "data",
+              "stat_type"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "class_name": "verl.tools.when2tool.When2Tool",
+      "config": {
+        "type": "native",
+        "env_name": "StatisticsEnv",
+        "tool_name": "describe"
+      },
+      "tool_schema": {
+        "type": "function",
+        "function": {
+          "name": "describe",
+          "description": "Return summary statistics (count, mean, std, min, 25%, 50%, 75%, max) for a list of numbers.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "description": "List of numbers."
+              }
+            },
+            "required": [
+              "data"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
