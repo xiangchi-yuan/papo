@@ -9,7 +9,6 @@ The example below trains on a mathematical reasoning task with DeepSeek-R1-Disti
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/xiangchi-yuan/papo.git
 cd papo
 ```
 
