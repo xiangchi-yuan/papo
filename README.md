@@ -1,21 +1,21 @@
 # PAPO
 
-PAPO 是基于 VERL 的多奖励强化学习训练流程。当前实现通过 GDPO 的多奖励优势计算，将主奖励与辅助奖励进行符号感知融合：主奖励用于保持任务目标，辅助奖励用于改善长度或格式等训练属性。
+PAPO is a multi-reward reinforcement learning training pipeline built on VERL. It uses GDPO-style multi-reward advantage estimation with a sign-aware fusion strategy: the primary reward preserves the task objective, while an auxiliary reward improves properties such as response length or format.
 
-## 启动流程
+## Quick Start
 
-下面以数学推理任务为例。默认配置使用 DeepSeek-R1-Distill-Qwen-1.5B、DAPO-Math 数据和 8 张 GPU。
+The example below trains on a mathematical reasoning task with DeepSeek-R1-Distill-Qwen-1.5B, the DAPO-Math dataset, and eight GPUs.
 
-### 1. 获取代码
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/xiangchi-yuan/papo.git
 cd papo
 ```
 
-### 2. 创建环境
+### 2. Set up the environment
 
-请根据 CUDA 版本安装 PyTorch、vLLM、Ray 和 Flash Attention，然后安装仓库中的 VERL：
+Install PyTorch, vLLM, Ray, and Flash Attention according to your CUDA environment, then install the bundled VERL package:
 
 ```bash
 cd verl
@@ -24,18 +24,18 @@ pip install flash-attn --no-build-isolation
 cd ..
 ```
 
-建议使用 Python 3.10/3.11，并确认 GPU、CUDA、PyTorch 和 vLLM 版本相互兼容。
+Python 3.10 or 3.11 is recommended. Make sure that your GPU, CUDA, PyTorch, and vLLM versions are compatible.
 
-### 3. 准备模型与数据
+### 3. Prepare the model and datasets
 
-准备 Hugging Face 模型缓存目录，并设置模型路径。不要把 token、API key 或本机绝对路径提交到仓库：
+Set a Hugging Face cache directory and choose the base model. Never commit access tokens, API keys, or machine-specific absolute paths:
 
 ```bash
 export HF_HOME=/path/to/huggingface-cache
 export BASE_MODEL=deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
 ```
 
-生成数学训练集和验证集：
+Generate the math training and validation data:
 
 ```bash
 python verl-GDPO/dataset/dapo17k_math500/process.py \
@@ -44,16 +44,16 @@ python verl-GDPO/dataset/math_eval_mix/process.py \
   --local-dir verl-GDPO/dataset/math_eval_mix
 ```
 
-应生成：
+The following files should be available afterward:
 
 ```text
 verl-GDPO/dataset/dapo17k_math500/train.parquet
 verl-GDPO/dataset/math_eval_mix/eval.parquet
 ```
 
-### 4. 配置并启动 PAPO-GRPO
+### 4. Configure and launch PAPO-GRPO
 
-启动脚本为 [`verl-GDPO/train-script-math/grpo-variant/papo-grpo.sh`](./verl-GDPO/train-script-math/grpo-variant/papo-grpo.sh)。运行前可覆盖默认配置：
+The entrypoint is [`verl-GDPO/train-script-math/grpo-variant/papo-grpo.sh`](./verl-GDPO/train-script-math/grpo-variant/papo-grpo.sh). Override the defaults with environment variables as needed:
 
 ```bash
 export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
@@ -65,18 +65,18 @@ export WANDB_MODE=offline
 bash verl-GDPO/train-script-math/grpo-variant/papo-grpo.sh
 ```
 
-核心参数：
+Important parameters:
 
-- `GDPO_PRIMARY_REWARD=correctness`：答案正确性主奖励。
-- `GDPO_AUXILIARY_REWARD=length`：回答长度辅助奖励。
-- `GDPO_AUXILIARY_BETA`：辅助奖励权重，默认 `0.5`。
-- `ADVATANGE_MERGE=primary_aux_tanh`：PAPO 的符号感知优势融合策略。
+- `GDPO_PRIMARY_REWARD=correctness`: primary reward for answer correctness.
+- `GDPO_AUXILIARY_REWARD=length`: auxiliary reward for response length.
+- `GDPO_AUXILIARY_BETA`: auxiliary reward weight; defaults to `0.5`.
+- `ADVATANGE_MERGE=primary_aux_tanh`: PAPO's sign-aware advantage fusion strategy.
 
-训练日志默认输出到 console，并以 offline 模式记录到 W&B；checkpoint 默认保存到 `verl-GDPO/results/` 下。
+Training logs are printed to the console and recorded to Weights & Biases in offline mode by default. Checkpoints are saved under `verl-GDPO/results/`.
 
-### 5. 调整训练规模
+### 5. Adjust the training scale
 
-显存不足时可降低 rollout 数量和 micro batch：
+If you run out of GPU memory, reduce the rollout count and micro-batch size:
 
 ```bash
 N_GPUS=4 \
@@ -86,9 +86,9 @@ GDPO_AUXILIARY_BETA=0.25 \
 bash verl-GDPO/train-script-math/grpo-variant/papo-grpo.sh
 ```
 
-## PAPO 的核心配置
+## PAPO Configuration
 
-PAPO 复用 VERL 的 `main_ppo` 入口，核心配置如下：
+PAPO reuses VERL's `main_ppo` entrypoint. The essential configuration is:
 
 ```text
 algorithm.adv_estimator=gdpo
@@ -98,17 +98,17 @@ algorithm.gdpo_auxiliary_reward=length
 algorithm.gdpo_auxiliary_beta=0.5
 ```
 
-将 `algorithm.gdpo_advantage_strategy` 改为 `sum` 可运行标准 GDPO；使用 `grpo` 可运行 GRPO 基线。
+Set `algorithm.gdpo_advantage_strategy=sum` to run standard GDPO, or use `grpo` to run the GRPO baseline.
 
-## 目录说明
+## Repository Layout
 
-- `verl/`：VERL 训练框架及 PAPO/GDPO 相关实现。
-- `verl-GDPO/`：训练脚本、数据处理脚本和数学任务配置。
-- `verl-GDPO/verl/trainer/ppo/core_algos.py`：优势计算与 PAPO 融合逻辑。
-- `verl-GDPO/verl/utils/reward_score/math_acc_length.py`：数学正确性与长度奖励。
+- `verl/`: VERL and the PAPO/GDPO implementation.
+- `verl-GDPO/`: training scripts, data preprocessing, and math-task configurations.
+- `verl-GDPO/verl/trainer/ppo/core_algos.py`: advantage estimation and PAPO fusion logic.
+- `verl-GDPO/verl/utils/reward_score/math_acc_length.py`: math correctness and length rewards.
 
-## 注意事项
+## Notes
 
-- 首次运行前确认模型、训练集和验证集路径都存在。
-- 不要在 shell 脚本、README 或 git 历史中写入 Hugging Face token、W&B key 和本机用户目录。
-- PAPO-GRPO 默认面向单节点多 GPU 训练；不同硬件需要相应调整 batch size、并行度和 vLLM 显存占用。
+- Confirm that the model, training data, and validation data exist before launching a run.
+- Do not commit Hugging Face tokens, W&B keys, or machine-specific user directories to the repository or its history.
+- PAPO-GRPO is configured for single-node multi-GPU training by default. Adjust the batch size, parallelism, and vLLM memory utilization for different hardware.
