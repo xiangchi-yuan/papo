@@ -4,7 +4,7 @@ PAPO is a multi-reward reinforcement learning training pipeline built on VERL. I
 
 ## Quick Start
 
-The example below trains on a mathematical reasoning task with DeepSeek-R1-Distill-Qwen-1.5B, the DAPO-Math dataset, and eight GPUs.
+The example below trains on a mathematical reasoning task with Qwen3-8B, the DAPO-Math dataset, and eight GPUs.
 
 ### 1. Clone the repository
 
@@ -31,7 +31,7 @@ Set a Hugging Face cache directory and choose the base model. Never commit acces
 
 ```bash
 export HF_HOME=/path/to/huggingface-cache
-export BASE_MODEL=deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
+export BASE_MODEL=Qwen/Qwen3-8B
 ```
 
 Generate the math training and validation data:
@@ -57,7 +57,7 @@ The entrypoint is [`verl-GDPO/train-script-math/grpo-variant/papo-grpo.sh`](./ve
 ```bash
 export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 export N_GPUS=8
-export BASE_MODEL=deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
+export BASE_MODEL=Qwen/Qwen3-8B
 export GDPO_AUXILIARY_BETA=0.5
 export WANDB_MODE=offline
 

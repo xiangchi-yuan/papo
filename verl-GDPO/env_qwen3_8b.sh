@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 export HF_HOME="${HF_HOME:-/mlx_devbox/users/xiangchi.yuan/hf_cache}"
-export BASE_MODEL="${BASE_MODEL:-${HF_HOME}/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B}"
+export BASE_MODEL="${BASE_MODEL:-Qwen/Qwen3-8B}"
 export WANDB_MODE="${WANDB_MODE:-offline}"
 export TOKENIZERS_PARALLELISM="${TOKENIZERS_PARALLELISM:-true}"
 export VLLM_ATTENTION_BACKEND="${VLLM_ATTENTION_BACKEND:-XFORMERS}"
